@@ -1,0 +1,712 @@
+substitutions:
+  devicename: "dyness-can"
+  friendlyname: "Dyness CAN Bus"
+  boardname: "esp32-c3-devkitm-1"
+
+esphome:
+  name: ${devicename}
+  friendly_name: ${friendlyname}
+  includes:
+    - can_format.h
+
+esp32:
+  board: ${boardname}
+  framework:
+    type: esp-idf
+
+logger:
+  level: WARN
+  logs:
+    canbus: WARN
+    sensor: WARN
+    mcp2515: ERROR
+
+api:
+
+ota:
+
+wifi:
+  ssid: "YOUR_WIFI"
+  password: "YOUR_PASSWORD"
+
+  manual_ip:
+    static_ip: 192.168.188.134
+    gateway: 192.168.188.1
+    subnet: 255.255.255.0
+
+  ap:
+    ssid: "Dyness-CAN-Fallback"
+    password: "12345678"
+
+captive_portal:
+
+web_server:
+
+spi:
+  clk_pin: GPIO8
+  mosi_pin: GPIO7
+  miso_pin: GPIO6
+
+globals:
+  - id: new_can_ids
+    type: std::array<uint32_t, 16>
+    initial_value: '{0}'
+  - id: new_can_count
+    type: int
+    initial_value: '0'
+
+text_sensor:
+  - platform: template
+    id: ts_new_id
+    name: "NEUE CAN-ID"
+
+  - platform: template
+    id: battery_name
+    name: "${friendlyname} Akku - Gerätename"
+
+  # 0x00000305
+
+  - platform: template
+    id: frame_0x00000305
+    name: "00000305"
+
+  # 0x00000351, 55, 56, 5C, 5E, 5F
+#  - platform: template
+#    id: frame_0x00000351
+#    name: "00000351"
+#  - platform: template
+#    id: frame_0x00000355
+#    name: "00000355"
+#  - platform: template
+#    id: frame_0x00000356
+#    name: "00000356"
+#  - platform: template
+#    id: frame_0x00000359
+#    name: "00000359"
+#  - platform: template
+#    id: frame_0x0000035C
+#    name: "0000035C"
+#  - platform: template
+#    id: frame_0x0000035E
+#    name: "0000035E"
+  - platform: template
+    id: frame_0x0000035F
+    name: "0000035F"
+
+  # 0x18AA0101–04, A2, A5-A9, AA
+  - platform: template
+    id: frame_0x18AA0101
+    name: "18AA0101"
+  - platform: template
+    id: frame_0x18AA0102
+    name: "18AA0102"
+  - platform: template
+    id: frame_0x18AA0103
+    name: "18AA0103"
+  - platform: template
+    id: frame_0x18AA0104
+    name: "18AA0104"
+#  - platform: template
+#    id: frame_0x18AA01A1
+#    name: "18AA01A1 - komplett (V Zelle 1-4)"
+  - platform: template
+    id: frame_0x18AA01A2
+    name: "18AA01A2 - teilweise (V Zelle 5, ?, ?, ?)"
+  - platform: template
+    id: frame_0x18AA01A5
+    name: "18AA01A5"
+#  - platform: template
+#    id: frame_0x18AA01A6
+#    name: "18AA01A6 - komplett (Temperaturen)"
+  - platform: template
+    id: frame_0x18AA01A7
+    name: "18AA01A7"
+  - platform: template
+    id: frame_0x18AA01A8
+    name: "18AA01A8"
+  - platform: template
+    id: frame_0x18AA01A9
+    name: "18AA01A9"
+  - platform: template
+    id: frame_0x18AA01AA
+    name: "18AA01AA"
+  # 0x18BB0001–05
+#  - platform: template
+#    id: frame_0x18BB0001
+#    name: "18BB0001 - komplett (V, A, SoC, SoH)"
+  - platform: template
+    id: frame_0x18BB0002
+    name: "18BB0002 - teilweise (?, ?, maxA-, maxA+)"
+  - platform: template
+    id: frame_0x18BB0003
+    name: "18BB0003"
+  - platform: template
+    id: frame_0x18BB0004
+    name: "18BB0004"
+  - platform: template
+    id: frame_0x18BB0005
+    name: "18BB0005"
+
+binary_sensor:
+  # 0x0000035C - Lade/Entlade-Freigabe
+  - platform: template
+    id: flag_charge_enable
+    name: "${friendlyname} Laden Freigabe"
+    device_class: battery_charging
+  - platform: template
+    id: flag_discharge_enable
+    name: "${friendlyname} Entladen Freigabe"
+  - platform: template
+    id: flag_force_charge_1
+    name: "${friendlyname} Zwangsladen 1"
+  - platform: template
+    id: flag_force_charge_2
+    name: "${friendlyname} Zwangsladen 2"
+  - platform: template
+    id: flag_full_charge
+    name: "${friendlyname} Vollladung angefordert"
+  # 0x00000359 - Alarme & Schutz
+  - platform: template
+    id: alarm_cell_overvoltage
+    name: "${friendlyname} Alarm Zelle Überspannung"
+    device_class: problem
+  - platform: template
+    id: alarm_cell_undervoltage
+    name: "${friendlyname} Alarm Zelle Unterspannung"
+    device_class: problem
+  - platform: template
+    id: alarm_cell_overtemp
+    name: "${friendlyname} Alarm Zelle Übertemperatur"
+    device_class: problem
+  - platform: template
+    id: alarm_cell_undertemp
+    name: "${friendlyname} Alarm Zelle Untertemperatur"
+    device_class: problem
+  - platform: template
+    id: alarm_discharge_overcurrent
+    name: "${friendlyname} Alarm Entlade-Überstrom"
+    device_class: problem
+  - platform: template
+    id: alarm_charge_overcurrent
+    name: "${friendlyname} Alarm Lade-Überstrom"
+    device_class: problem
+  - platform: template
+    id: alarm_system_error
+    name: "${friendlyname} Alarm Systemfehler"
+    device_class: problem
+
+sensor:
+  - platform: wifi_signal
+    name: "${friendlyname} _ WiFi Signal"
+    update_interval: 60s
+
+  - platform: uptime
+    name: "${friendlyname} _ Uptime"
+    update_interval: 60s
+
+  # Pylontech-Redundanz (00000351, 355, 356)
+  - platform: template
+    id: pylon_max_charge_voltage
+    name: "${friendlyname} Pylontech Max Ladespannung"
+    unit_of_measurement: "V"
+    accuracy_decimals: 1
+    device_class: voltage
+    state_class: measurement
+  - platform: template
+    id: pylon_max_charge_current
+    name: "${friendlyname} Pylontech Max Ladestrom"
+    unit_of_measurement: "A"
+    accuracy_decimals: 1
+    device_class: current
+    state_class: measurement
+  - platform: template
+    id: pylon_max_discharge_current
+    name: "${friendlyname} Pylontech Max Entladestrom"
+    unit_of_measurement: "A"
+    accuracy_decimals: 1
+    device_class: current
+    state_class: measurement
+  - platform: template
+    id: pylon_soc
+    name: "${friendlyname} Pylontech SoC"
+    unit_of_measurement: "%"
+    accuracy_decimals: 0
+    device_class: battery
+    state_class: measurement
+  - platform: template
+    id: pylon_soh
+    name: "${friendlyname} Pylontech SoH"
+    unit_of_measurement: "%"
+    accuracy_decimals: 0
+    state_class: measurement
+  - platform: template
+    id: pylon_voltage
+    name: "${friendlyname} Pylontech Spannung"
+    unit_of_measurement: "V"
+    accuracy_decimals: 2
+    device_class: voltage
+    state_class: measurement
+  - platform: template
+    id: pylon_current
+    name: "${friendlyname} Pylontech Strom"
+    unit_of_measurement: "A"
+    accuracy_decimals: 1
+    device_class: current
+    state_class: measurement
+  - platform: template
+    id: pylon_temp
+    name: "${friendlyname} Pylontech Temperatur"
+    unit_of_measurement: "°C"
+    accuracy_decimals: 1
+    device_class: temperature
+    state_class: measurement
+
+  # Hauptdaten
+  - platform: template
+    id: voltage
+    name: "${friendlyname} Akku - Spannung"
+    unit_of_measurement: "V"
+    accuracy_decimals: 2
+    device_class: voltage
+    state_class: measurement
+
+  - platform: template
+    id: current
+    name: "${friendlyname} Akku - Strom"
+    unit_of_measurement: "A"
+    accuracy_decimals: 1
+    device_class: current
+    state_class: measurement
+
+  - platform: template
+    id: power
+    name: "${friendlyname} Akku - Leistung"
+    unit_of_measurement: "W"
+    accuracy_decimals: 0
+    device_class: power
+    state_class: measurement
+
+  - platform: template
+    id: soc
+    name: "${friendlyname} Akku - SoC"
+    unit_of_measurement: "%"
+    accuracy_decimals: 0
+    device_class: battery
+    state_class: measurement
+
+  - platform: template
+    id: soh
+    name: "${friendlyname} Akku - SoH"
+    unit_of_measurement: "%"
+    accuracy_decimals: 0
+    state_class: measurement
+
+  - platform: template
+    id: max_charge
+    name: "${friendlyname} Akku - Max Ladestrom"
+    unit_of_measurement: "A"
+    accuracy_decimals: 1
+
+  - platform: template
+    id: max_discharge
+    name: "${friendlyname} Akku - Max Entladestrom"
+    unit_of_measurement: "A"
+    accuracy_decimals: 1
+
+  - platform: template
+    id: cell_1_voltage
+    name: "${friendlyname} Zelle 1 Spannung"
+    unit_of_measurement: "V"
+    accuracy_decimals: 3
+  - platform: template
+    id: cell_2_voltage
+    name: "${friendlyname} Zelle 2 Spannung"
+    unit_of_measurement: "V"
+    accuracy_decimals: 3
+  - platform: template
+    id: cell_3_voltage
+    name: "${friendlyname} Zelle 3 Spannung"
+    unit_of_measurement: "V"
+    accuracy_decimals: 3
+  - platform: template
+    id: cell_4_voltage
+    name: "${friendlyname} Zelle 4 Spannung"
+    unit_of_measurement: "V"
+    accuracy_decimals: 3
+  - platform: template
+    id: cell_5_voltage
+    name: "${friendlyname} Zelle 5 Spannung"
+    unit_of_measurement: "V"
+    accuracy_decimals: 3
+  - platform: template
+    id: temp_bat_max
+    name: "${friendlyname} Temperatur Batterie Max"
+    unit_of_measurement: "°C"
+    accuracy_decimals: 1
+    device_class: temperature
+    state_class: measurement
+  - platform: template
+    id: temp_bat_min
+    name: "${friendlyname} Temperatur Batterie Min"
+    unit_of_measurement: "°C"
+    accuracy_decimals: 1
+    device_class: temperature
+    state_class: measurement
+  - platform: template
+    id: max_cell_voltage
+    name: "${friendlyname} Max Zelle Spannung"
+    unit_of_measurement: "V"
+    accuracy_decimals: 3
+  - platform: template
+    id: min_cell_voltage
+    name: "${friendlyname} Min Zelle Spannung"
+    unit_of_measurement: "V"
+    accuracy_decimals: 3
+  - platform: template
+    id: temp_1
+    name: "${friendlyname} Temperatur BMS Max"
+    unit_of_measurement: "°C"
+    accuracy_decimals: 1
+    device_class: temperature
+    state_class: measurement
+  - platform: template
+    id: temp_2
+    name: "${friendlyname} Temperatur BMS Min"
+    unit_of_measurement: "°C"
+    accuracy_decimals: 1
+    device_class: temperature
+    state_class: measurement
+  - platform: template
+    id: temp_3
+    name: "${friendlyname} Temperatur MPPT Radiator"
+    unit_of_measurement: "°C"
+    accuracy_decimals: 1
+    device_class: temperature
+    state_class: measurement
+  - platform: template
+    id: temp_4
+    name: "${friendlyname} Temperatur MPPT Luft"
+    unit_of_measurement: "°C"
+    accuracy_decimals: 1
+    device_class: temperature
+    state_class: measurement
+
+canbus:
+  - platform: mcp2515
+    id: can
+    cs_pin: GPIO5
+    bit_rate: 500kbps
+    clock: 8MHz
+    can_id: 0x00000000
+    use_extended_id: true
+
+    on_frame:
+
+# 0x00000305
+      - can_id: 0x00000305
+        use_extended_id: true
+        then:
+          - lambda: |-
+              char buf[200];
+              format_can_frame(x, buf, sizeof(buf));
+              id(frame_0x00000305).publish_state(buf);
+
+# 0x00000351, 55, 56, 5C, 5E, 5F
+      - can_id: 0x00000351 #komplett dekodiert (Pylontech LE)
+        use_extended_id: true
+        then:
+          - lambda: |-
+              uint16_t charge_v    = (uint16_t(x[1]) << 8) | x[0];
+              int16_t  charge_a    = (int16_t(x[3])  << 8) | x[2];
+              int16_t  discharge_a = (int16_t(x[5])  << 8) | x[4];
+              id(pylon_max_charge_voltage).publish_state(charge_v / 10.0f);
+              id(pylon_max_charge_current).publish_state(charge_a / 10.0f);
+              id(pylon_max_discharge_current).publish_state(discharge_a / 10.0f);
+
+      - can_id: 0x00000355 #komplett dekodiert (Pylontech LE)
+        use_extended_id: true
+        then:
+          - lambda: |-
+              uint16_t soc = (uint16_t(x[1]) << 8) | x[0];
+              uint16_t soh = (uint16_t(x[3]) << 8) | x[2];
+              id(pylon_soc).publish_state(soc);
+              id(pylon_soh).publish_state(soh);
+
+      - can_id: 0x00000356 #komplett dekodiert (Pylontech LE)
+        use_extended_id: true
+        then:
+          - lambda: |-
+              int16_t  volt = (int16_t(x[1])  << 8) | x[0];
+              int16_t  curr = (int16_t(x[3])  << 8) | x[2];
+              int16_t  temp = (int16_t(x[5])  << 8) | x[4];
+              id(pylon_voltage).publish_state(volt / 100.0f);
+              id(pylon_current).publish_state(curr / 10.0f);
+              id(pylon_temp).publish_state(temp / 10.0f);
+
+      - can_id: 0x00000359 #komplett dekodiert (Pylontech LE)
+        then:
+          - lambda: |-
+              uint8_t prot1 = x[0];
+              uint8_t prot2 = x[1];
+              id(alarm_cell_overvoltage).publish_state((prot1 & 0x02) != 0);
+              id(alarm_cell_undervoltage).publish_state((prot1 & 0x04) != 0);
+              id(alarm_cell_overtemp).publish_state((prot1 & 0x08) != 0);
+              id(alarm_cell_undertemp).publish_state((prot1 & 0x10) != 0);
+              id(alarm_discharge_overcurrent).publish_state((prot1 & 0x80) != 0);
+              id(alarm_charge_overcurrent).publish_state((prot2 & 0x01) != 0);
+              id(alarm_system_error).publish_state((prot2 & 0x08) != 0);
+
+      - can_id: 0x0000035C #komplett dekodiert (Pylontech LE)
+        then:
+          - lambda: |-
+              uint8_t flags = x[0];
+              id(flag_charge_enable).publish_state((flags & 0x80) != 0);
+              id(flag_discharge_enable).publish_state((flags & 0x40) != 0);
+              id(flag_force_charge_1).publish_state((flags & 0x20) != 0);
+              id(flag_force_charge_2).publish_state((flags & 0x10) != 0);
+              id(flag_full_charge).publish_state((flags & 0x08) != 0);
+
+      - can_id: 0x0000035E #komplett dekodiert (Pylontech LE - Gerätename)
+        use_extended_id: true
+        then:
+          - lambda: |-
+              std::string name(x.begin(), x.end());
+              id(battery_name).publish_state(name);
+
+      - can_id: 0x0000035F
+        use_extended_id: true
+        then:
+          - lambda: |-
+              char buf[200];
+              format_can_frame(x, buf, sizeof(buf));
+              id(frame_0x0000035F).publish_state(buf);
+
+# 0x18AA0101–04, A1–A2, A5-A9, AA
+      - can_id: 0x18AA0101
+        use_extended_id: true
+        then:
+          - lambda: |-
+              char buf[200];
+              format_can_frame(x, buf, sizeof(buf));
+              id(frame_0x18AA0101).publish_state(buf);
+
+      - can_id: 0x18AA0102
+        use_extended_id: true
+        then:
+          - lambda: |-
+              char buf[200];
+              format_can_frame(x, buf, sizeof(buf));
+              id(frame_0x18AA0102).publish_state(buf);
+
+      - can_id: 0x18AA0103
+        use_extended_id: true
+        then:
+          - lambda: |-
+              char buf[200];
+              format_can_frame(x, buf, sizeof(buf));
+              id(frame_0x18AA0103).publish_state(buf);
+
+      - can_id: 0x18AA0104
+        use_extended_id: true
+        then:
+          - lambda: |-
+              char buf[200];
+              format_can_frame(x, buf, sizeof(buf));
+              id(frame_0x18AA0104).publish_state(buf);
+
+      - can_id: 0x18AA01A1 #komplett dekodiert
+        use_extended_id: true
+        then:
+          - lambda: |-
+              uint16_t w0_1 = (uint16_t(x[0]) << 8) | x[1];
+              uint16_t w2_3 = (uint16_t(x[2]) << 8) | x[3];
+              uint16_t w4_5 = (uint16_t(x[4]) << 8) | x[5];
+              uint16_t w6_7 = (uint16_t(x[6]) << 8) | x[7];
+              id(cell_1_voltage).publish_state(w0_1 / 1000.0f);
+              id(cell_2_voltage).publish_state(w2_3 / 1000.0f);
+              id(cell_3_voltage).publish_state(w4_5 / 1000.0f);
+              id(cell_4_voltage).publish_state(w6_7 / 1000.0f);
+
+      - can_id: 0x18AA01A2 #teilweise dekodiert
+        use_extended_id: true
+        then:
+          - lambda: |-
+              uint16_t w0_1 = (uint16_t(x[0]) << 8) | x[1];
+              uint16_t w2_3 = (uint16_t(x[2]) << 8) | x[3];
+              uint16_t w4_5 = (uint16_t(x[4]) << 8) | x[5];
+              uint16_t w6_7 = (uint16_t(x[6]) << 8) | x[7];
+              id(cell_5_voltage).publish_state(w0_1 / 1000.0f);
+              char buf[200];
+              snprintf(buf, sizeof(buf), "x - %u - %u - %u", w2_3, w4_5, w6_7);
+              id(frame_0x18AA01A2).publish_state(buf);
+
+      - can_id: 0x18AA01A5
+        use_extended_id: true
+        then:
+          - lambda: |-
+              char buf[200];
+              format_can_frame(x, buf, sizeof(buf));
+              id(frame_0x18AA01A5).publish_state(buf);
+
+      - can_id: 0x18AA01A6 #komplett dekodiert ???
+        use_extended_id: true
+        then:
+          - lambda: |-
+              uint16_t w0_1 = (uint16_t(x[0]) << 8) | x[1];
+              uint16_t w2_3 = (uint16_t(x[2]) << 8) | x[3];
+              uint16_t w4_5 = (uint16_t(x[4]) << 8) | x[5];
+              uint16_t w6_7 = (uint16_t(x[6]) << 8) | x[7];
+              id(temp_1).publish_state(w0_1 / 10.0f);
+              id(temp_2).publish_state(w2_3 / 10.0f);
+              id(temp_3).publish_state(w4_5 / 10.0f);
+              id(temp_4).publish_state(w6_7 / 10.0f);
+
+      - can_id: 0x18AA01A7
+        use_extended_id: true
+        then:
+          - lambda: |-
+              char buf[200];
+              format_can_frame(x, buf, sizeof(buf));
+              id(frame_0x18AA01A7).publish_state(buf);
+
+      - can_id: 0x18AA01A8
+        use_extended_id: true
+        then:
+          - lambda: |-
+              char buf[200];
+              format_can_frame(x, buf, sizeof(buf));
+              id(frame_0x18AA01A8).publish_state(buf);
+
+      - can_id: 0x18AA01A9
+        use_extended_id: true
+        then:
+          - lambda: |-
+              char buf[200];
+              format_can_frame(x, buf, sizeof(buf));
+              id(frame_0x18AA01A9).publish_state(buf);
+
+      - can_id: 0x18AA01AA
+        use_extended_id: true
+        then:
+          - lambda: |-
+              char buf[200];
+              format_can_frame(x, buf, sizeof(buf));
+              id(frame_0x18AA01AA).publish_state(buf);
+
+# 0x18BB0001–05
+      - can_id: 0x18BB0001 #komplett dekodiert
+        use_extended_id: true
+        then:
+          - lambda: |-
+              uint16_t b0_1 = (uint16_t(x[0]) << 8) | x[1];
+              uint16_t b2_3 = (uint16_t(x[2]) << 8) | x[3];
+              uint16_t b4_5 = (uint16_t(x[4]) << 8) | x[5];
+              uint16_t b6_7 = (uint16_t(x[6]) << 8) | x[7];
+              id(voltage).publish_state(b0_1 / 100.0f);
+              id(current).publish_state((int16_t)b2_3 / 10.0f);
+              id(power).publish_state(b0_1 / 100.0f * (int16_t)b2_3 / 10.0f);
+              id(soc).publish_state(b4_5);
+              id(soh).publish_state(b6_7);
+
+      - can_id: 0x18BB0002 #teilweise dekodiert
+        use_extended_id: true
+        then:
+          - lambda: |-
+              uint16_t bb0_1 = (uint16_t(x[0]) << 8) | x[1];
+              uint16_t bb2_3 = (uint16_t(x[2]) << 8) | x[3];
+              uint16_t bb4_5 = (uint16_t(x[4]) << 8) | x[5];
+              uint16_t bb6_7 = (uint16_t(x[6]) << 8) | x[7];
+              id(max_charge).publish_state(bb4_5 / 10.0f);
+              id(max_discharge).publish_state(bb6_7 / 10.0f);
+              char buf[200];
+              snprintf(buf, sizeof(buf), "%u - %u - x - x", bb0_1, bb2_3);
+              id(frame_0x18BB0002).publish_state(buf);
+
+      - can_id: 0x18BB0003 #teilweise dekodiert
+        use_extended_id: true
+        then:
+          - lambda: |-
+              uint16_t w0_1 = (uint16_t(x[0]) << 8) | x[1];
+              uint16_t w2_3 = (uint16_t(x[2]) << 8) | x[3];
+              uint16_t w4_5 = (uint16_t(x[4]) << 8) | x[5];
+              uint16_t w6_7 = (uint16_t(x[6]) << 8) | x[7];
+              id(max_cell_voltage).publish_state(w0_1 / 1000.0f);
+              id(min_cell_voltage).publish_state(w4_5 / 1000.0f);
+              char buf[200];
+              snprintf(buf, sizeof(buf), "x - %u - x - %u", w2_3, w6_7);
+              id(frame_0x18BB0003).publish_state(buf);
+
+      - can_id: 0x18BB0004 #teilweise dekodiert
+        use_extended_id: true
+        then:
+          - lambda: |-
+              uint16_t w0_1 = (uint16_t(x[0]) << 8) | x[1];
+              uint16_t w2_3 = (uint16_t(x[2]) << 8) | x[3];
+              uint16_t w4_5 = (uint16_t(x[4]) << 8) | x[5];
+              uint16_t w6_7 = (uint16_t(x[6]) << 8) | x[7];
+              id(temp_bat_max).publish_state(w0_1 / 10.0f);
+              id(temp_bat_min).publish_state(w4_5 / 10.0f);
+              char buf[200];
+              snprintf(buf, sizeof(buf), "x - %u - x - %u", w2_3, w6_7);
+              id(frame_0x18BB0004).publish_state(buf);
+
+      - can_id: 0x18BB0005
+        use_extended_id: true
+        then:
+          - lambda: |-
+              char buf[200];
+              format_can_frame(x, buf, sizeof(buf));
+              id(frame_0x18BB0005).publish_state(buf);
+
+      # Sniffer für wirklich neue IDs
+      - can_id: 0x00000000
+        use_extended_id: true
+        can_id_mask: 0x00000000
+        then:
+          - lambda: |-
+              if (can_id == 0x00000305 ||   // unbekannt
+                  can_id == 0x00000351 ||   // ✓ KOMPLETT  → (Pylontech: Lade/Entlade-Limits)
+                  can_id == 0x00000355 ||   // ✓ KOMPLETT  → (Pylontech: SoC/SoH redundant)
+                  can_id == 0x00000356 ||   // ✓ KOMPLETT  → (Pylontech: Spannung/Strom redundant)
+                  can_id == 0x00000359 ||   // ✓ KOMPLETT  → (Pylontech: Alarm/Protection Flags)
+                  can_id == 0x0000035C ||   // ✓ KOMPLETT  → (Pylontech: Lade/Entlade-Freigabe)
+                  can_id == 0x0000035E ||   // ✓ KOMPLETT  → Gerätename "DYNESS-L"
+                  can_id == 0x0000035F ||   // unbekannt
+                  can_id == 0x18AA0101 ||   // unbekannt
+                  can_id == 0x18AA0102 ||   // unbekannt
+                  can_id == 0x18AA0103 ||   // unbekannt
+                  can_id == 0x18AA0104 ||   // unbekannt
+                  can_id == 0x18AA01A1 ||   // ✓ KOMPLETT  → Zelle 1-4 Spannung
+                  can_id == 0x18AA01A2 ||   // ~ teilweise → Zelle 5 Spannung, 3x unbekannt
+                  can_id == 0x18AA01A5 ||   // unbekannt (sendet nie Daten)
+                  can_id == 0x18AA01A6 ||   // ~ teilweise → BMS Max/Min Temp, MPPT Radiator/Luft (unbestätigt)
+                  can_id == 0x18AA01A7 ||   // unbekannt
+                  can_id == 0x18AA01A8 ||   // unbekannt
+                  can_id == 0x18AA01A9 ||   // unbekannt
+                  can_id == 0x18AA01AA ||   // unbekannt (w1=330 unklar)
+                  can_id == 0x18BB0001 ||   // ✓ KOMPLETT  → Spannung, Strom, Leistung, SoC, SoH
+                  can_id == 0x18BB0002 ||   // ~ teilweise → Max Lade/Entladestrom, 2x unbekannt
+                  can_id == 0x18BB0003 ||   // ~ teilweise → Max/Min Zellspannung, 2x unbekannt
+                  can_id == 0x18BB0004 ||   // ~ teilweise → Batterie Max/Min Temp, 2x unbekannt
+                  can_id == 0x18BB0005) {   // unbekannt
+                return;
+              }
+
+              bool already = false;
+              for (int i = 0; i < id(new_can_count); i++) {
+                if (id(new_can_ids)[i] == can_id) {
+                  already = true;
+                  break;
+                }
+              }
+              if (already) return;
+
+              if (id(new_can_count) < (int) id(new_can_ids).size()) {
+                id(new_can_ids)[id(new_can_count)] = can_id;
+                id(new_can_count)++;
+              }
+
+              char buf[11];
+              sprintf(buf, "0x%08X", can_id);
+              id(ts_new_id).publish_state(buf);
+              ESP_LOGI("can_sniff", "WIRKLICH NEUE CAN-ID: %s (Index %d)", buf, id(new_can_count) - 1);
